@@ -1,5 +1,4 @@
-import mongoose, { mongo } from "mongoose";
-import { maxLength } from "zod";
+import mongoose from "mongoose";
 
 const variantSchema = new mongoose.Schema({
   flavor: {
