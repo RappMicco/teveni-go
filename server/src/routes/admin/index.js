@@ -1,0 +1,17 @@
+import { Router } from "express";
+import { requireAuth, requireRole } from "../../middleware/auth.js";
+import { ROLES } from "../../constants/roles.js";
+
+const router = Router();
+
+router.use(requireAuth);
+
+router.get("/ping", (req, res) => {
+  res.json({ data: { message: `Hello, ${req.user.name}!`, role: req.user.role } });
+});
+
+router.get("/owner-only", requireRole(ROLES.OWNER), (req, res) => {
+  res.json({ data: { message: "Owner area" } });
+});
+
+export default router;
