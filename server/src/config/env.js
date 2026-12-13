@@ -5,6 +5,8 @@ const schema = z.object({
   PORT: z.coerce.number().default(5000),
   MONGO_URI: z.string().min(1, "MONGO_URI is required"),
   CLIENT_URL: z.url(),
+  JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
+  JWT_EXPIRES_HOURS: z.coerce.number().int().positive().default(8),
 });
 
 const parsed = schema.safeParse(process.env);
