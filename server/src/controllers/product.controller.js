@@ -1,4 +1,4 @@
-import { Product } from "../models/product.js";
+import { Product } from "../models/Product.js";
 import { AppError } from "../utils/AppError.js";
 
 const PUBLIC_FIELDS = "name slug description photos variants isBestSeller categoryId";

@@ -1,11 +1,11 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { User } from "../models/user.js";
+import { User } from "../models/User.js";
 import { env } from "../config/env.js";
 import { AppError } from "../utils/AppError.js";
 
 export const AUTH_COOKIE = "tg_token";
-const SALT_ROUNDS = 12;
+const SALT_ROUNDS = env.NODE_ENV === "test" ? 4 : 12;
 const DUMMY_HASH = await bcrypt.hash("not-a-real-password", SALT_ROUNDS);
 
 export const hashPassword = (plain) => bcrypt.hash(plain, SALT_ROUNDS);

@@ -1,4 +1,4 @@
-import { User } from "../models/user.js";
+import { User } from "../models/User.js";
 import { AppError } from "../utils/AppError.js";
 import { AUTH_COOKIE, verifyToken, toPublicUser } from "../services/auth.service.js";
 
@@ -11,7 +11,7 @@ export const requireAuth = async (req, res, next) => {
   try {
     payload = verifyToken(token);
   } catch {
-    throw new AppError("Your session has expired. Please log in again.", 402);
+    throw new AppError("Your session has expired. Please log in again.", 401);
   }
   const user = await User.findById(payload.sub).lean();
   if (!user || !user.isActive) throw new AppError("Please log in.", 401);
