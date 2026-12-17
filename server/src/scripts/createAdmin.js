@@ -3,7 +3,7 @@ import { stdin as input, stdout as output } from "node:process";
 import mongoose from "mongoose";
 import { z } from "zod";
 import { connectDB } from "../config/db.js";
-import { User } from "../models/user.js";
+import { User } from "../models/User.js";
 import { hashPassword } from "../services/auth.service.js";
 import { ROLE_LIST } from "../constants/roles.js";
 
