@@ -1,0 +1,108 @@
+import { Product } from "../../models/Product.js";
+import { Category } from "../../models/Category.js";
+import { AppError } from "../../utils/AppError.js";
+import { slugify } from "../../utils/slugify.js";
+import { escapeRegex } from "../../utils/escapeRegex.js";
+
+const assertCategoryExists = async (categoryId) => {
+  const exists = await Category.exists({ _id: categoryId });
+
+  if (!exists) {
+    throw new AppError("Invalid input", 400, { categoryId: ["Category not found"] });
+  }
+};
+
+const mergeVariants = (existing, incoming) => {
+  const existingById = new Map(existing.map((v) => [v._id.toString(), v]));
+  const keptIds = new Set();
+
+  const merged = incoming.map((v) => {
+    if (!v._id) return { flavor: v.flavor, size: v.size, price: v.price, stock: 0 };
+
+    const current = existingById.get(v._id);
+    if (!current) throw new AppError(`Variant not found: ${v._id}`, 400);
+
+    keptIds.add(v._id);
+    return {
+      _id: current._id,
+      flavor: v.flavor,
+      size: v.size,
+      price: v.price,
+      stock: current.stock,
+    };
+  });
+
+  const removedWithStock = existing.filter((v) => !keptIds.has(v._id.toString()) && v.stock > 0);
+
+  if (removedWithStock.length > 0) {
+    throw new AppError(
+      "Cannot remove a variant that still has stock. Sell or adjust it first.",
+      409,
+    );
+  }
+
+  return merged;
+};
+
+const STATUS_FILTERS = {
+  all: {},
+  shown: { isShown: true },
+  hidden: { isShown: false },
+  "low-stock": { $expr: { $lt: [{ $min: "$variants.stock" }, "$lowStockAt"] } },
+};
+
+export const listProducts = async ({ page, limit, q, status }) => {
+  const filter = { ...STATUS_FILTERS[status] };
+  if (q) filter.name = { $regex: escapeRegex(q), $options: "i" };
+
+  const [items, total] = await Promise.all([
+    await Product.find(filter)
+      .populate("categoryId", "name slug")
+      .sort({ created: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean(),
+    Product.countDocuments(filter),
+  ]);
+
+  return { items, meta: { page, limit, total, totalPages: Math.ceil(total / limit) } };
+};
+
+export const getProduct = async (id) => {
+  const product = await Product.findById(id).populate("categoryId", "name slug").lean();
+  if (!product) throw new AppError("Product not found", 404);
+  return product;
+};
+
+export const createProduct = async (data) => {
+  await assertCategoryExists(data.categoryId);
+
+  return Product.create({
+    ...data,
+    slug: slugify(data.name),
+    variants: data.variants.map((v) => ({ ...v, stock: 0 })),
+  });
+};
+
+export const updateProduct = async (id, data) => {
+  const product = await Product.findById(id);
+  if (!product) throw new AppError("Product not found", 404);
+
+  const { name, variants, ...rest } = data;
+
+  if (rest.categoryId) await assertCategoryExists(rest.categoryId);
+  if (name) {
+    product.name = name;
+    product.slug = slugify(name);
+  }
+  if (variants) product.variants = mergeVariants(product.variants, variants);
+
+  product.set(rest);
+  await product.save();
+  return product;
+};
+
+export const deleteProduct = async (id) => {
+  const deleted = await Product.findByIdAndDelete(id);
+  if (!deleted) throw new AppError("Product not found", 404);
+};
