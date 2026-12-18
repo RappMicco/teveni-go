@@ -2,10 +2,12 @@ import { Router } from "express";
 import { requireAuth, requireRole } from "../../middleware/auth.js";
 import { ROLES } from "../../constants/roles.js";
 import categoryRoutes from "./category.routes.js";
+import productRoutes from "./product.routes.js";
 
 const router = Router();
 
 router.use(requireAuth);
+router.use("/products", productRoutes);
 router.use("/categories", categoryRoutes);
 
 router.get("/ping", (req, res) => {
