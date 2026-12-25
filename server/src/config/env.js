@@ -7,6 +7,9 @@ const schema = z.object({
   CLIENT_URL: z.url(),
   JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
   JWT_EXPIRES_HOURS: z.coerce.number().int().positive().default(8),
+  CLOUDINARY_CLOUD_NAME: z.string().min(1, "CLOUDINARY_CLOUD_NAME is required!"),
+  CLOUDINARY_API_KEY: z.string().min(1, "CLOUDINARY_API_SECRET is required!"),
+  CLOUDINARY_API_SECRET: z.string().min(1, "CLOUDINARY_API_SECRET is required!"),
 });
 
 const parsed = schema.safeParse(process.env);
