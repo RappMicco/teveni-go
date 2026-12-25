@@ -3,6 +3,8 @@ import { Category } from "../../models/Category.js";
 import { AppError } from "../../utils/AppError.js";
 import { slugify } from "../../utils/slugify.js";
 import { escapeRegex } from "../../utils/escapeRegex.js";
+import { uploadImage, deleteImage } from "../upload.service.js";
+import { MAX_PHOTOS } from "../../constants/uploads.js";
 
 const assertCategoryExists = async (categoryId) => {
   const exists = await Category.exists({ _id: categoryId });
@@ -50,6 +52,9 @@ const STATUS_FILTERS = {
   hidden: { isShown: false },
   "low-stock": { $expr: { $lt: [{ $min: "$variants.stock" }, "$lowStockAt"] } },
 };
+
+const cleanupImages = (photos) =>
+  Promise.allSettled(photos.map((photo) => deleteImage(photo.publicId)));
 
 export const listProducts = async ({ page, limit, q, status }) => {
   const filter = { ...STATUS_FILTERS[status] };
@@ -105,4 +110,50 @@ export const updateProduct = async (id, data) => {
 export const deleteProduct = async (id) => {
   const deleted = await Product.findByIdAndDelete(id);
   if (!deleted) throw new AppError("Product not found", 404);
+  await cleanupImages(deleted.photos);
+};
+
+// ==================================== ADD PHOTOS, REMOVE PHOTOS ==========================================
+export const addPhotos = async (id, files) => {
+  if (!files?.length) throw new AppError("Choose at least one photo", 400);
+
+  const product = await Product.findById(id);
+  if (!product) throw new AppError("Product not found", 404);
+
+  if (product.photos.length + files.length > MAX_PHOTOS) {
+    throw new AppError(`A product can have at most ${MAX_PHOTOS} photos`, 400);
+  }
+
+  const results = await Promise.allSettled(files.map((file) => uploadImage(file.buffer)));
+  const uploaded = results.filter((r) => r.status === "fulfilled").map((r) => r.value);
+
+  if (uploaded.length !== files.length) {
+    await cleanupImages(uploaded);
+    throw new AppError("Photo upload failed. Please try again.", 502);
+  }
+
+  try {
+    product.photos.push(...uploaded);
+    await product.save();
+  } catch (err) {
+    await cleanupImages(uploaded);
+    throw err;
+  }
+
+  return product;
+};
+
+export const removePhoto = async (id, photoId) => {
+  const product = await Product.findById(id);
+  if (!product) throw new AppError("Product not found.", 404);
+
+  const photo = product.photos.id(photoId);
+  if (!photo) throw new AppError("Photo not found.", 404);
+
+  const { publicId } = photo;
+  photo.deleteOne();
+  await product.save();
+
+  await deleteImage(publicId).catch((err) => console.error("Cloudinary delete failed:", err));
+  return product;
 };

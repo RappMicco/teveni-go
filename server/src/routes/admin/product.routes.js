@@ -14,6 +14,8 @@ import {
   listProductsQuerySchema,
 } from "../../validators/product.schema.js";
 import { ROLES } from "../../constants/roles.js";
+import { uploadPhotos } from "../../middleware/upload.js";
+import { addPhotos, removePhoto } from "../../controllers/admin/product.controller.js";
 
 const router = Router();
 
@@ -22,5 +24,7 @@ router.get("/:id", getProduct);
 router.post("/", validate(createProductSchema), createProduct);
 router.patch("/:id", validate(updateProdudctSchema), updateProduct);
 router.delete("/:id", requireRole(ROLES.OWNER), deleteProduct);
+router.post("/:id/photos", uploadPhotos, addPhotos);
+router.delete("/:id/photos/:photoId", removePhoto);
 
 export default router;

@@ -24,6 +24,17 @@ const variantSchema = new mongoose.Schema({
   },
 });
 
+const photoSchema = new mongoose.Schema({
+  url: {
+    type: String,
+    required: true,
+  },
+  publicId: {
+    type: String,
+    required: true,
+  },
+});
+
 const productSchema = new mongoose.Schema(
   {
     categoryId: {
@@ -50,7 +61,7 @@ const productSchema = new mongoose.Schema(
       maxLength: 2000,
     },
     photos: {
-      type: [String],
+      type: [photoSchema],
       default: [],
     },
     variants: {

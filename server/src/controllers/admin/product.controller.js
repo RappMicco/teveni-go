@@ -24,3 +24,13 @@ export const deleteProduct = async (req, res) => {
   await productService.deleteProduct(req.params.id);
   res.status(204).end();
 };
+
+export const addPhotos = async (req, res) => {
+  const product = await productService.addPhotos(req.params.id, req.files);
+  res.status(201).json({ data: product });
+};
+
+export const removePhoto = async (req, res) => {
+  const product = await productService.removePhoto(req.params.id, req.params.photoId);
+  res.json({ data: product });
+};
