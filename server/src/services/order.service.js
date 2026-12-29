@@ -59,7 +59,7 @@ const reserveItem = async (item, session) => {
     name: product.name,
     flavor: variant.flavor,
     size: variant.size,
-    price: variant.size,
+    price: variant.price,
     quantity: item.quantity,
     subtotal: variant.price * item.quantity,
   };

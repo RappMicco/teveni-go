@@ -6,7 +6,7 @@ import {
   PAYMENT_METHOD_LIST,
   MAX_ITEMS_PER_ORDER,
   MAX_QTY_PET_ITEM,
-} from "../constants/orders";
+} from "../constants/orders.js";
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, "Invalid ID.");
 
