@@ -27,6 +27,13 @@ export const PAYMENT_STATUS = Object.freeze({
   PAID: "paid",
   REFUNDED: "refunded",
 });
+
+export const PAYMENT_NEXT = Object.freeze({
+  [PAYMENT_STATUS.UNPAID]: [PAYMENT_STATUS.PAID],
+  [PAYMENT_STATUS.PAID]: [PAYMENT_STATUS.UNPAID, PAYMENT_STATUS.REFUNDED],
+  [PAYMENT_STATUS.REFUNDED]: [],
+});
+
 export const PAYMENT_STATUS_LIST = Object.values(PAYMENT_STATUS);
 
 export const MAX_ITEMS_PER_ORDER = 20;

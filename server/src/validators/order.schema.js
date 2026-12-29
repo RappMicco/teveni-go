@@ -6,6 +6,9 @@ import {
   PAYMENT_METHOD_LIST,
   MAX_ITEMS_PER_ORDER,
   MAX_QTY_PET_ITEM,
+  ORDER_STATUS,
+  ORDER_STATUS_LIST,
+  PAYMENT_STATUS_LIST,
 } from "../constants/orders.js";
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, "Invalid ID.");
@@ -78,3 +81,25 @@ export const placeOrderSchema = z
       seen.add(key);
     });
   });
+
+export const listOrdersQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  status: z.enum(ORDER_STATUS_LIST).optional(),
+  paymentStatus: z.enum(PAYMENT_STATUS_LIST).optional(),
+  q: z.string().trim().min(1).max(50).optional(),
+});
+
+export const updateOrderStatusSchema = z
+  .object({
+    status: z.enum(ORDER_STATUS_LIST),
+    note: z.string().trim().min(1).max(200).optional(),
+  })
+  .refine((d) => d.status !== ORDER_STATUS.CANCELLED || d.note, {
+    path: ["note"],
+    message: "Give a reason for cancelling",
+  });
+
+export const updatePaymentSchema = z.object({
+  paymentStatus: z.enum(PAYMENT_STATUS_LIST),
+});

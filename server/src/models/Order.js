@@ -37,6 +37,7 @@ const statusHistorySchema = new mongoose.Schema(
     status: { type: String, enum: ORDER_STATUS_LIST, required: true },
     at: { type: Date, deafault: Date.now },
     by: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    note: { type: String, trim: true, maxLength: 200 },
   },
   { _id: false },
 );
@@ -65,6 +66,9 @@ const orderSchema = new mongoose.Schema(
     paymentMethod: { type: String, enum: PAYMENT_METHOD_LIST, required: true },
     paymentStatus: { type: String, enum: PAYMENT_STATUS_LIST, default: PAYMENT_STATUS.UNPAID },
     gcashReference: { type: String, trim: true },
+
+    paymentUpdatedAt: { type: Date },
+    paymentUpdatedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
 
     status: { type: String, enum: ORDER_STATUS_LIST, default: ORDER_STATUS.PENDING },
     statusHistory: [statusHistorySchema],
