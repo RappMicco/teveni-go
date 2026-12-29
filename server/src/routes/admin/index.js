@@ -3,12 +3,14 @@ import { requireAuth, requireRole } from "../../middleware/auth.js";
 import { ROLES } from "../../constants/roles.js";
 import categoryRoutes from "./category.routes.js";
 import productRoutes from "./product.routes.js";
+import orderRoutes from "./order.routes.js";
 
 const router = Router();
 
 router.use(requireAuth);
 router.use("/products", productRoutes);
 router.use("/categories", categoryRoutes);
+router.use("/orders", orderRoutes);
 
 router.get("/ping", (req, res) => {
   res.json({ data: { message: `Hello, ${req.user.name}!`, role: req.user.role } });
