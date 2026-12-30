@@ -10,8 +10,7 @@ import {
   ORDER_STATUS_LIST,
   PAYMENT_STATUS_LIST,
 } from "../constants/orders.js";
-
-const objectId = z.string().regex(/^[a-f\d]{24}$/i, "Invalid ID.");
+import { objectId } from "./common.js";
 
 const phPhone = z
   .string()
