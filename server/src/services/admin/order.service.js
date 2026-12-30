@@ -1,7 +1,8 @@
 import mongoose from "mongoose";
 import { Order } from "../../models/Order.js";
 import { Product } from "../../models/Product.js";
-import { StockMovement, STOCK_REASONS } from "../../models/StockMovement.js";
+import { StockMovement } from "../../models/StockMovement.js";
+import { STOCK_REASONS } from "../../constants/stock.js";
 import { AppError } from "../../utils/AppError.js";
 import { escapeRegex } from "../../utils/escapeRegex.js";
 import { ROLES } from "../../constants/roles.js";
@@ -75,7 +76,7 @@ const restoreStock = async (order, userId, session) => {
       productId: item.productId,
       variantId: item.variantId,
       change: item.quantity,
-      reason: STOCK_REASONS.cancel,
+      reason: STOCK_REASONS.CANCEL,
       orderId: order._id,
       userId,
     });

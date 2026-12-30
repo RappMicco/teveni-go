@@ -1,0 +1,49 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mD:/teveni-go/server[39m
+
+[90mstderr[2m | tests/integration/inventory.test.js[2m > [22m[2mGET /api/admin/inventory/:productId/variants/:variantId/movements[2m > [22m[2mshows the history newest first, with who made each change
+[22m[39mTypeError: __vite_ssr_import_2__.StockMovement.finf is not a function
+    at Module.getMovementHistory (D:/teveni-go/server/src/services/admin/inventory.service.js:108:19)
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)[39m
+    at async history (D:/teveni-go/server/src/controllers/admin/inventory.controller.js:15:18)
+
+ [31m❯[39m tests/integration/inventory.test.js [2m([22m[2m8 tests[22m[2m | [22m[31m1 failed[39m[2m | [22m[33m7 skipped[39m[2m)[22m[33m 1846[2mms[22m[39m
+   [2m[90m↓[39m[22m POST /api/admin/inventory/movements [2m(6)[22m
+     [2m[90m↓[39m[22m requires login
+     [2m[90m↓[39m[22m restocks a variant and records who did it
+     [2m[90m↓[39m[22m removes stock with an adjustment
+     [2m[90m↓[39m[22m requires a note for adjustments
+     [2m[90m↓[39m[22m does not let stock go below zero
+     [2m[90m↓[39m[22m does not accept system-only reasons
+   [2m[90m↓[39m[22m GET /api/admin/inventory [2m(1)[22m
+     [2m[90m↓[39m[22m lists low and out-of-stock variants
+   [31m❯[39m GET /api/admin/inventory/:productId/variants/:variantId/movements [2m(1)[22m
+[31m     [31m×[31m shows the history newest first, with who made each change[39m[32m 172[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m tests/integration/inventory.test.js[2m > [22mGET /api/admin/inventory/:productId/variants/:variantId/movements[2m > [22mshows the history newest first, with who made each change
+[31m[1mAssertionError[22m: expected 500 to be 200 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 200[39m
+[31m+ 500[39m
+
+[36m [2m❯[22m tests/integration/inventory.test.js:[2m143:24[22m[39m
+    [90m141|[39m     )[33m;[39m
+    [90m142|[39m
+    [90m143|[39m     [34mexpect[39m(res[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m200[39m)[33m;[39m
+    [90m   |[39m                        [31m^[39m
+    [90m144|[39m     [34mexpect[39m(res[33m.[39mbody[33m.[39mvariant[33m.[39mstock)[33m.[39m[34mtoBe[39m([34m9[39m)[33m;[39m
+    [90m145|[39m     expect(res.body.data.map((m) => m.reason)).toEqual(["adjustment", …
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[33m7 skipped[39m[90m (8)[39m
+[2m   Start at [22m 23:16:04
+[2m   Duration [22m 4.16s[2m (tests 50%, import 45%, transform 4%)[22m
+
