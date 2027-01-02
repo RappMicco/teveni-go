@@ -29,7 +29,7 @@ export const stockMovementSchema = z.discriminatedUnion("reason", [
 
 export const listInventoryQuerySchema = z.object({
   ...pagination,
-  status: z.enum(["all", "low", "out"]).default("all"),
+  status: z.enum(["all", "low", "out", "expiring"]).default("all"),
   q: z.string().trim().min(1).max(50).optional(),
 });
 

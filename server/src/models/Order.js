@@ -13,9 +13,11 @@ const orderItemSchema = new mongoose.Schema(
     productId: { type: mongoose.Schema.Types.ObjectId, ref: "Product", required: true },
     variantId: { type: mongoose.Schema.Types.ObjectId, required: true },
     name: { type: String, required: true },
+    brand: { type: String },
     flavor: { type: String },
     size: { type: String },
     price: { type: Number, required: true, min: 0 },
+    cost: { type: Number, min: 0 }, // puhunan sa oras ng order, para sa kuwenta ng tubo
     quantity: { type: Number, required: true, min: 1 },
     subtotal: { type: Number, required: true, min: 0 },
   },
@@ -35,7 +37,7 @@ const addressSchema = new mongoose.Schema(
 const statusHistorySchema = new mongoose.Schema(
   {
     status: { type: String, enum: ORDER_STATUS_LIST, required: true },
-    at: { type: Date, deafault: Date.now },
+    at: { type: Date, default: Date.now },
     by: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     note: { type: String, trim: true, maxLength: 200 },
   },

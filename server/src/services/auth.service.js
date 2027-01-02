@@ -52,3 +52,18 @@ export const login = async ({ email, password }) => {
 
   return { user: toPublicUser(user), token: signToken(user) };
 };
+
+export const changePassword = async (userId, { currentPassword, newPassword }) => {
+  const user = await User.findById(userId).select("+passwordHash");
+  const ok = user && (await bcrypt.compare(currentPassword, user.passwordHash));
+  if (!ok) throw new AppError("Invalid input!", 400, { currentPassword: ["Wrong password."] });
+
+  user.passwordHash = await hashPassword(newPassword);
+  // Ang mga token na ginawa sa mas naunang segundo ay hindi na tatanggapin (tingnan ang requireAuth).
+  // Ang bagong token sa ibaba ay parehong segundo, kaya tatanggapin pa rin.
+  user.passwordChangedAt = new Date();
+  await user.save();
+
+  // Bagong token para hindi ma-logout ang device na ito
+  return signToken(user);
+};

@@ -12,7 +12,7 @@ import {
 } from "../constants/orders.js";
 import { objectId } from "./common.js";
 
-const phPhone = z
+export const phPhone = z
   .string()
   .trim()
   .transform((s) => s.replace(/[\s-]/g, ""))
@@ -101,4 +101,14 @@ export const updateOrderStatusSchema = z
 
 export const updatePaymentSchema = z.object({
   paymentStatus: z.enum(PAYMENT_STATUS_LIST),
+});
+
+// Order tracking ng customer: kailangan ang order number AT ang phone number
+export const trackOrderSchema = z.object({
+  orderNumber: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^TG-\d{6}-[A-Z2-9]{4}$/, "Use the order number on your receipt, e.g. TG-261230-7K3Q."),
+  phone: phPhone,
 });

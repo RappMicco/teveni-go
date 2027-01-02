@@ -33,6 +33,10 @@ const userSchema = new mongoose.Schema(
     lastLoginAt: {
       type: Date,
     },
+    // Lahat ng token na ginawa BAGO ito ay hindi na tatanggapin
+    passwordChangedAt: {
+      type: Date,
+    },
   },
   {
     timestamps: true,

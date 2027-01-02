@@ -7,12 +7,14 @@ import { STOCK_REASONS } from "../constants/stock.js";
 import { AppError } from "../utils/AppError.js";
 import { generateOrderNumber } from "../utils/orderNumber.js";
 import { FULFILLMENT, PAYMENT_METHOD, ORDER_STATUS } from "../constants/orders.js";
-import { DELIVERY_FEE, FREE_DELIVERY_MIN } from "../constants/shop.js";
+import { getSettings } from "./settings.service.js";
 
-const computeDeliveryFee = (fulfillment, subtotal) => {
+const computeDeliveryFee = (fulfillment, subtotal, { deliveryFee, freeDeliveryMin }) => {
   if (fulfillment === FULFILLMENT.PICKUP) return 0;
-  if (FREE_DELIVERY_MIN !== null && subtotal >= FREE_DELIVERY_MIN) return 0;
-  return DELIVERY_FEE;
+  if (freeDeliveryMin !== null && freeDeliveryMin !== undefined && subtotal >= freeDeliveryMin) {
+    return 0;
+  }
+  return deliveryFee;
 };
 
 const explainReserveFailure = async ({ productId, variantId, quantity }, session) => {
@@ -58,9 +60,11 @@ const reserveItem = async (item, session) => {
     productId: product._id,
     variantId: variant._id,
     name: product.name,
+    brand: product.brand || undefined,
     flavor: variant.flavor,
     size: variant.size,
     price: variant.price,
+    cost: variant.cost, // snapshot: hindi magbabago ang tubo ng lumang order kahit magbago ang puhunan
     quantity: item.quantity,
     subtotal: variant.price * item.quantity,
   };
@@ -68,6 +72,8 @@ const reserveItem = async (item, session) => {
 
 export const placeOrder = async (input) => {
   let order;
+  // Binabasa BAGO ang transaction: hindi ito bahagi ng mga isusulat
+  const settings = await getSettings();
 
   await mongoose.connection.transaction(async (session) => {
     const items = [];
@@ -77,7 +83,7 @@ export const placeOrder = async (input) => {
 
     //kwentatahin ang halaga
     const subtotal = items.reduce((sum, i) => sum + i.subtotal, 0);
-    const deliveryFee = computeDeliveryFee(input.fulfillment, subtotal);
+    const deliveryFee = computeDeliveryFee(input.fulfillment, subtotal, settings);
 
     //hanapin o gawin ang customer gamit ang phone  number
     const { name, phone, email } = input.customer;
@@ -132,5 +138,17 @@ export const placeOrder = async (input) => {
     );
   });
 
+  return order;
+};
+
+// Iisang mensahe kahit wala ang order o mali ang phone,
+// para hindi malaman ng nanghuhula kung umiiral ang isang order number.
+const TRACK_NOT_FOUND =
+  "We couldn't find an order with that order number and phone number. Please check both.";
+
+export const trackOrder = async ({ orderNumber, phone }) => {
+  // Iisang query para sa dalawang kondisyon: parehong daan kahit alin ang mali
+  const order = await Order.findOne({ orderNumber, "customer.phone": phone }).lean();
+  if (!order) throw new AppError(TRACK_NOT_FOUND, 404);
   return order;
 };
