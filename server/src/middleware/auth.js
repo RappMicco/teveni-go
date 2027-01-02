@@ -16,6 +16,12 @@ export const requireAuth = async (req, res, next) => {
   const user = await User.findById(payload.sub).lean();
   if (!user || !user.isActive) throw new AppError("Please log in.", 401);
 
+  // Seconds ang iat ng JWT, kaya ihinahambing sa seconds
+  const changedAt = user.passwordChangedAt && Math.floor(user.passwordChangedAt.getTime() / 1000);
+  if (changedAt && payload.iat < changedAt) {
+    throw new AppError("Your password was changed. Please log in again.", 401);
+  }
+
   req.user = toPublicUser(user);
   next();
 };

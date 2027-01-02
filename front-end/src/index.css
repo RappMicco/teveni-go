@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+/* Mga kulay at font mula sa Figma design */
+@theme {
+  --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+
+  --color-cream: #fff8f0;
+  --color-sand: #cbbfb2;
+  --color-sand-light: #ece5dc;
+  --color-brand-50: #f8efe8;
+  --color-brand-100: #efdccc;
+  --color-brand-600: #8a4519;
+  --color-brand-700: #6e3511;
+  --color-brand-800: #572a0e;
+  --color-brand-900: #3d1d0a;
+
+  /* Mga "semantic" na kulay: iba ang halaga nila sa dark mode ng admin */
+  --color-surface: #ffffff; /* background ng card, input, modal */
+  --color-brand-ink: #6e3511; /* brown na text at link */
+  --color-chart: #6e3511;
+  --color-chart-strong: #572a0e;
+}
+
+/*
+ * Dark mode ng admin panel.
+ * Hindi natin binabago ang bawat className: pinapalitan lang ang mga CSS variable na
+ * ginagamit ng Tailwind (hal. bg-neutral-50 → var(--color-neutral-50)) sa loob ng .admin-dark.
+ * Kaya baligtad ang neutral scale: ang "neutral-900" na text ay nagiging maliwanag.
+ */
+.admin-dark {
+  color-scheme: dark; /* dark din ang scrollbar, select at checkbox ng browser */
+
+  --color-surface: #231a15;
+  --color-brand-ink: #e7b08a;
+  --color-chart: #c8875a;
+  --color-chart-strong: #e3a477;
+
+  --color-neutral-50: #17110d;
+  --color-neutral-100: #2a211b;
+  --color-neutral-200: #3a2f27;
+  --color-neutral-300: #4d4037;
+  --color-neutral-400: #7d6f65;
+  --color-neutral-500: #a3968c;
+  --color-neutral-600: #c3b8af;
+  --color-neutral-700: #dad1c9;
+  --color-neutral-800: #ebe5df;
+  --color-neutral-900: #f7f3ef;
+
+  --color-brand-50: #3b2518;
+  --color-brand-100: #553220;
+
+  /* Mga badge at notice: madilim na background, maliwanag na text */
+  --color-amber-50: #33260c;
+  --color-amber-100: #4a3710;
+  --color-amber-200: #6b4f16;
+  --color-amber-700: #fbbf24;
+  --color-amber-800: #fcd34d;
+  --color-red-50: #3a1513;
+  --color-red-100: #4f1c19;
+  --color-red-200: #7a2a25;
+  --color-red-800: #fca5a5;
+  --color-green-50: #12301d;
+  --color-green-100: #163d24;
+  --color-green-200: #1f5a34;
+  --color-green-700: #86efac;
+  --color-green-800: #bbf7d0;
+  --color-blue-100: #172a4d;
+  --color-blue-800: #bfdbfe;
+  --color-violet-100: #2e1d52;
+  --color-violet-800: #ddd6fe;
+
+  & :focus-visible {
+    outline-color: var(--color-brand-ink);
+  }
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-cream font-sans text-neutral-900 antialiased;
+  }
+  :focus-visible {
+    @apply outline-brand-700 outline-2 outline-offset-2;
+  }
+}
+
+/* Umaandar na listahan ng brand (marquee). Dalawang kopya ng listahan, kaya -50% ang isang ikot. */
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Maliit na "pop" ng bilang sa basket kapag nadagdagan */
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@utility animate-marquee {
+  animation: marquee var(--marquee-duration, 30s) linear infinite;
+}
+
+@utility container-page {
+  @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
+}

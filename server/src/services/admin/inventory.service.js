@@ -5,15 +5,30 @@ import { AppError } from "../../utils/AppError.js";
 import { escapeRegex } from "../../utils/escapeRegex.js";
 import { STOCK_REASONS } from "../../constants/stock.js";
 
-const STOCK_FILTERS = {
-  all: {},
-  out: { stock: 0 },
-  low: { $expr: { $and: [{ $gt: ["$stock", 0] }, { $lt: ["$stock", "$lowStockAt"] }] } },
-};
+const EXPIRING_DAYS = 30;
+
+// Function, dahil nagbabago ang petsa ngayon bawat request
+const stockFilter = (status) =>
+  ({
+    all: {},
+    out: { stock: 0 },
+    low: { $expr: { $and: [{ $gt: ["$stock", 0] }, { $lt: ["$stock", "$lowStockAt"] }] } },
+    // May stock pa at mag-e-expire sa loob ng 30 araw (o expired na)
+    expiring: {
+      stock: { $gt: 0 },
+      expiresAt: { $lte: new Date(Date.now() + EXPIRING_DAYS * 24 * 60 * 60 * 1000) },
+    },
+  })[status];
 
 export const listInventory = async ({ page, limit, status, q }) => {
   const [result] = await Product.aggregate([
-    { $match: q ? { name: { $regex: escapeRegex(q), $options: "i" } } : {} },
+    {
+      $match: q
+        ? {
+            $or: ["name", "brand"].map((f) => ({ [f]: { $regex: escapeRegex(q), $options: "i" } })),
+          }
+        : {},
+    },
     { $unwind: "$variants" },
     {
       $project: {
@@ -21,15 +36,18 @@ export const listInventory = async ({ page, limit, status, q }) => {
         productId: "$_id",
         variantId: "$variants._id",
         name: 1,
+        brand: 1,
         flavor: "$variants.flavor",
         size: "$variants.size",
         stock: "$variants.stock",
+        expiresAt: "$variants.expiresAt",
         lowStockAt: 1,
         isShown: 1,
       },
     },
-    { $match: STOCK_FILTERS[status] },
-    { $sort: { stock: 1, name: 1 } },
+    { $match: stockFilter(status) },
+    // Pinakamalapit mag-expire muna sa tab na "expiring"; pinakakaunting stock muna sa iba
+    { $sort: status === "expiring" ? { expiresAt: 1, name: 1 } : { stock: 1, name: 1 } },
     {
       $facet: {
         data: [{ $skip: (page - 1) * limit }, { $limit: limit }],

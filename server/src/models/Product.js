@@ -22,6 +22,15 @@ const variantSchema = new mongoose.Schema({
     min: 0,
     default: 0,
   },
+  // Puhunan bawat piraso (magkano ninyo nabili). HINDI ipinapakita sa customer.
+  cost: {
+    type: Number,
+    min: 0,
+  },
+  // Expiration date ng kasalukuyang stock ng option na ito
+  expiresAt: {
+    type: Date,
+  },
 });
 
 const photoSchema = new mongoose.Schema({
@@ -47,6 +56,13 @@ const productSchema = new mongoose.Schema(
       required: true,
       trim: true,
       maxLength: 100,
+    },
+    // Brand ng tsokolate (hal. Toblerone, Cadbury). Ipinapakita sa umaandar na strip sa home page.
+    brand: {
+      type: String,
+      trim: true,
+      maxLength: 60,
+      default: "",
     },
     slug: {
       type: String,
@@ -88,5 +104,7 @@ const productSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+productSchema.index({ brand: 1 });
 
 export const Product = mongoose.model("Product", productSchema);

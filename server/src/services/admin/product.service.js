@@ -19,19 +19,20 @@ const mergeVariants = (existing, incoming) => {
   const keptIds = new Set();
 
   const merged = incoming.map((v) => {
-    if (!v._id) return { flavor: v.flavor, size: v.size, price: v.price, stock: 0 };
+    const fields = {
+      flavor: v.flavor,
+      size: v.size,
+      price: v.price,
+      cost: v.cost,
+      expiresAt: v.expiresAt ?? undefined, // null → burahin
+    };
+    if (!v._id) return { ...fields, stock: 0 };
 
     const current = existingById.get(v._id);
     if (!current) throw new AppError(`Variant not found: ${v._id}`, 400);
 
     keptIds.add(v._id);
-    return {
-      _id: current._id,
-      flavor: v.flavor,
-      size: v.size,
-      price: v.price,
-      stock: current.stock,
-    };
+    return { _id: current._id, ...fields, stock: current.stock };
   });
 
   const removedWithStock = existing.filter((v) => !keptIds.has(v._id.toString()) && v.stock > 0);
@@ -53,17 +54,36 @@ const STATUS_FILTERS = {
   "low-stock": { $expr: { $lt: [{ $min: "$variants.stock" }, "$lowStockAt"] } },
 };
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+export const EXPIRING_DAYS = 30;
+
+// Function, dahil nagbabago ang "ngayon" bawat request
+const statusFilter = (status) =>
+  status === "expiring"
+    ? {
+        variants: {
+          $elemMatch: {
+            stock: { $gt: 0 },
+            expiresAt: { $lte: new Date(Date.now() + EXPIRING_DAYS * DAY_MS) },
+          },
+        },
+      }
+    : STATUS_FILTERS[status];
+
 const cleanupImages = (photos) =>
   Promise.allSettled(photos.map((photo) => deleteImage(photo.publicId)));
 
 export const listProducts = async ({ page, limit, q, status }) => {
-  const filter = { ...STATUS_FILTERS[status] };
-  if (q) filter.name = { $regex: escapeRegex(q), $options: "i" };
+  const filter = { ...statusFilter(status) };
+  if (q) {
+    const pattern = { $regex: escapeRegex(q), $options: "i" };
+    filter.$or = [{ name: pattern }, { brand: pattern }];
+  }
 
   const [items, total] = await Promise.all([
-    await Product.find(filter)
+    Product.find(filter)
       .populate("categoryId", "name slug")
-      .sort({ created: -1 })
+      .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
       .lean(),

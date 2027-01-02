@@ -1,0 +1,31 @@
+# Render Blueprint ng Teveni Go: iisang web service para sa API, Socket.IO at website.
+# Sa Render: New → Blueprint → piliin ang GitHub repo na ito.
+services:
+  - type: web
+    name: teveni-go
+    runtime: node
+    # free = natutulog pagkatapos ng 15 minutong walang bisita (~1 minuto bago gumising).
+    # Palitan ng "starter" kapag handa nang magbayad, para laging gising.
+    plan: free
+    region: singapore # pinakamalapit sa Pilipinas
+    buildCommand: cd front-end && npm ci --include=dev && npm run build && cd ../server && npm ci --omit=dev
+    startCommand: cd server && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "3" # ilang proxy ni Render ang nasa harap; i-check sa /api/health (tingnan ang README)
+      - key: JWT_SECRET
+        generateValue: true # si Render ang gagawa ng mahabang random na sikreto
+      # sync: false = itatanong ni Render ang value sa unang setup (hindi nakasulat dito)
+      - key: MONGO_URI
+        sync: false
+      - key: CLIENT_URL
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false

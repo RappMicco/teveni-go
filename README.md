@@ -1,9 +1,8 @@
 # Teveni Go
 
 Online shop for **Teveni Go** chocolates from Rosario, Batangas, with an admin panel for managing orders, products, inventory and website content.
-Enjoy the convenience of having your favorite chocolates just around the corner! Whenever cravings strike, Teveni Go makes it easy to satisfy your sweet tooth without traveling far. Making your life sweeter, one chocolate at a time.
 
-> Status: in development (Phase 1: MVP)
+> Status: Phase 1 (MVP) complete, not yet deployed.
 
 ---
 
@@ -11,11 +10,14 @@ Enjoy the convenience of having your favorite chocolates just around the corner!
 
 | Layer | Technology |
 |---|---|
-| Frontend | React + Vite + Tailwind CSS *(coming soon)* |
+| Frontend | React 19 + Vite + Tailwind CSS 4 + React Router + TanStack Query |
 | Backend | Node.js 22 + Express 5 |
-| Database | MongoDB Atlas + Mongoose |
-| Validation | Zod |
-| Security | Helmet, CORS, bcrypt, JWT in httpOnly cookies *(auth coming soon)* |
+| Database | MongoDB Atlas (replica set, for transactions) + Mongoose |
+| Validation | Zod (backend) |
+| Security | Helmet, CORS, bcrypt, JWT in httpOnly cookies, rate limits |
+| Images | Cloudinary |
+| Email | Nodemailer (optional new-order emails) |
+| Tests | Vitest + Supertest + mongodb-memory-server |
 
 ---
 
@@ -23,33 +25,24 @@ Enjoy the convenience of having your favorite chocolates just around the corner!
 
 ```
 teveni-go/
-├── docs/                 ERD and folder structure (PDF)
 ├── server/               Node.js + Express API
-│   ├── .env.example
-│   ├── package.json
-│   └── src/
-│       ├── server.js         connects to the database, then starts the server
-│       ├── app.js            middleware and routes
-│       ├── config/           environment variables and database connection
-│       ├── constants/        business rules (order status flow, roles)
-│       ├── models/           Mongoose models (one per collection)
-│       ├── validators/       Zod schemas for request bodies
-│       ├── middleware/       errors, auth, validation, rate limits, uploads
-│       ├── services/         business logic (orders, stock, notifications)
-│       ├── controllers/      read the request, call a service, send the response
-│       ├── routes/           API endpoints
-│       ├── utils/            small helpers
-│       └── scripts/          seed data
-└── client/               React app (coming soon)
+│   ├── src/
+│   │   ├── config/       environment variables and database connection
+│   │   ├── constants/    business rules (order status flow, roles, defaults)
+│   │   ├── models/       Mongoose models
+│   │   ├── validators/   Zod schemas
+│   │   ├── middleware/   auth, validation, errors, rate limits, uploads
+│   │   ├── services/     business logic
+│   │   ├── controllers/  request → service → response
+│   │   ├── routes/       API endpoints (public and /admin)
+│   │   └── scripts/      createAdmin
+│   └── tests/            unit and integration tests
+└── front-end/            React app
+    └── src/
+        ├── lib/          API client, cart, query hooks, formatting
+        ├── components/   ui/, store/, admin/
+        └── pages/        store/ (customers) and admin/ (admin panel)
 ```
-
-Request flow:
-
-```
-client/api → routes → middleware → controllers → services → models → MongoDB
-```
-
-See [`docs/`](docs/) for the full ERD and folder structure.
 
 ---
 
@@ -57,148 +50,130 @@ See [`docs/`](docs/) for the full ERD and folder structure.
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) **22 or later** (uses the built-in `--env-file` and `--watch` flags)
-- [Git](https://git-scm.com/)
+- [Node.js](https://nodejs.org/) **22 or later**
 - A free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster
+- A free [Cloudinary](https://cloudinary.com/) account
 
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/<your-username>/teveni-go.git
-cd teveni-go
-```
-
-### 2. Install server dependencies
+### 1. Backend
 
 ```bash
 cd server
 npm install
+copy .env.example .env      # Windows (macOS/Linux: cp .env.example .env)
 ```
 
-### 3. Set up environment variables
+Fill in `.env`. The server checks every variable on startup and stops with a clear message if one is missing.
 
-Copy the example file and fill in your values:
+| Variable | Description |
+|---|---|
+| `MONGO_URI` | MongoDB Atlas connection string |
+| `CLIENT_URL` | Frontend URL, e.g. `http://localhost:5173` |
+| `JWT_SECRET` | At least 32 random characters |
+| `CLOUDINARY_*` | From your Cloudinary dashboard |
+| `SMTP_*`, `NOTIFY_EMAIL` | Optional. Leave empty to turn off new-order emails |
 
-```bash
-# Windows
-copy .env.example .env
-
-# macOS / Linux
-cp .env.example .env
-```
-
-| Variable | Description | Example |
-|---|---|---|
-| `NODE_ENV` | `development`, `production` or `test` | `development` |
-| `PORT` | Port for the API server | `5000` |
-| `MONGO_URI` | MongoDB Atlas connection string | `mongodb+srv://user:pass@cluster0.xxxxx.mongodb.net/teveni-go` |
-| `CLIENT_URL` | Frontend URL allowed by CORS | `http://localhost:5173` |
-
-> ⚠️ Never commit `.env`. It is listed in `.gitignore`.
-
-The server checks these variables on startup and stops with a clear message if any are missing or invalid.
-
-### 4. Run the server
+Create the first owner account, then start the API:
 
 ```bash
+npm run create-admin
 npm run dev
 ```
 
-You should see:
+### 2. Frontend
 
+In a second terminal:
+
+```bash
+cd front-end
+npm install
+npm run dev
 ```
-MongoDB connected: ...
-Teveni Go API running on http://localhost:5000
-```
+
+Open **http://localhost:5173** for the shop and **http://localhost:5173/admin** for the admin panel.
+In development, Vite forwards `/api` to `http://localhost:5000`, so the login cookie works without extra setup.
+
+### 3. First setup in the admin panel
+
+1. **Categories** → add at least one category
+2. **Products** → add products, options (flavor, size, price) and photos
+3. **Inventory** → **Restock** each option to add stock
+4. **Settings** → delivery fee, GCash name, number and QR, store info, home page text
+5. **Users** → add an admin account for whoever helps run the shop
 
 ---
 
 ## Scripts
 
-Run these inside the `server/` folder.
-
-| Command | Description |
-|---|---|
-| `npm run dev` | Start the server and restart it automatically on file changes |
-| `npm start` | Start the server for production |
+| Folder | Command | Description |
+|---|---|---|
+| `server/` | `npm run dev` | API with auto-restart |
+| `server/` | `npm run test:run` | Run all tests once |
+| `server/` | `npm run lint` | ESLint |
+| `server/` | `npm run create-admin` | Create an owner or admin account |
+| `front-end/` | `npm run dev` | React app with hot reload |
+| `front-end/` | `npm run build` | Production build in `dist/` |
+| `front-end/` | `npm run lint` | ESLint |
 
 ---
 
-## API endpoints
+## API overview
 
-Base URL: `http://localhost:5000/api`
+Base URL: `/api`. Success: `{ "data": ... }`. Errors: `{ "message": "...", "details"?: { field: ["..."] } }`.
 
-| Method | Endpoint | Description | Access |
-|---|---|---|---|
-| GET | `/health` | Check if the API is running | Public |
-| GET | `/products` | List visible products (`?bestSeller=true` for best sellers) | Public |
-| GET | `/products/:slug` | Get one visible product by its slug | Public |
-
-All successful responses use this shape:
-
-```json
-{ "data": ... }
-```
-
-All errors use this shape:
-
-```json
-{ "message": "Product not found" }
-```
+| Area | Endpoints | Access |
+|---|---|---|
+| Shop | `GET /products`, `GET /products/:slug`, `GET /categories`, `GET /settings` | Public |
+| Orders | `POST /orders`, `POST /orders/track` | Public (rate limited) |
+| Auth | `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `PATCH /auth/password` | Login |
+| Admin | `/admin/dashboard`, `/admin/orders`, `/admin/products`, `/admin/inventory`, `/admin/categories`, `/admin/settings` | Admin |
+| Owner | `/admin/users`, settings changes, deletes, refunds | Owner |
 
 ---
 
 ## Business rules
 
-- **Order status flow:** `Pending → Paid → Packing → Shipped → Delivered`
-- Orders can be cancelled from **Pending, Paid, Packing and Shipped** (Teveni Go delivers its own orders). When a shipped order is cancelled, the admin chooses whether the items go back to stock.
-- **Prices, totals and stock are always computed on the server.** The client never sends prices.
-- Order items keep a **snapshot** of the product name and price at the time of purchase.
-- Stock is checked and decreased in **one database step** to prevent overselling.
-- Every stock change is recorded in **stock movements** (inventory history).
-- Customer reviews are shown only after an admin **approves** them.
-- Hidden products are never returned by the public API.
+- Order status: `pending → confirmed → shipped (out for delivery / ready for pickup) → delivered`. Cancel is allowed up to `shipped`, with a reason, and returns the stock.
+- GCash orders must be marked **paid** before they can be confirmed. Cash orders become paid when delivered.
+- **Prices, totals and delivery fees are computed on the server.** The client never sends prices.
+- Stock is checked and decreased in one database step, inside a transaction, so the last piece can't be sold twice.
+- Every stock change is recorded in **stock movements**, with who made it and why.
+- Customers track orders with **order number + phone**. The tracking page hides private details.
 
 ---
 
-## Git workflow
+## Deployment (Render)
 
-### Branches
+In production, **one Node server** serves the API, Socket.IO and the built React site from the same domain. Login cookies and live updates work without any CORS setup. The setup lives in `render.yaml`.
 
-- `main` always works.
-- Create a new branch for every feature or fix:
+### Before the first deploy
 
-```bash
-git switch -c feature/category
-# ...code...
-git add .
-git commit -m "feat: add category model and routes"
-git push -u origin feature/category
-```
+1. **MongoDB Atlas**
+   - **Network Access**: add `0.0.0.0/0` so Render can connect.
+   - Use a separate database for the live shop, for example `.../teveni-go-prod?...` in `MONGO_URI`, so test data stays out.
+2. **GitHub**: push the latest code. Never push `.env` (`.gitignore` already blocks it).
 
-- Open a pull request on GitHub, review your changes, then merge.
+### Create the service
 
-### Commit messages ([Conventional Commits](https://www.conventionalcommits.org/))
+1. On Render: **New → Blueprint**, then pick this GitHub repo. Render reads `render.yaml`.
+2. Fill in the values it asks for. Use the same values as `server/.env`, except:
+   - `MONGO_URI`: the production database
+   - `CLIENT_URL`: the site address, for example `https://teveni-go.onrender.com`, with no slash at the end
+3. Wait for the build. Then open `https://<your-service>.onrender.com/api/health`.
+4. Check the `ip` in that response. It should match your own IP, which you can see at https://api.ipify.org. If it doesn't, change `TRUST_PROXY` in Render's **Environment** tab, trying 2 or 4, until it matches. The login and order rate limits depend on this value.
 
-| Type | Use for | Example |
-|---|---|---|
-| `feat` | New feature | `feat: add category model and routes` |
-| `fix` | Bug fix | `fix: return 404 when product slug is not found` |
-| `refactor` | Code change without new features | `refactor: move routes to separate files` |
-| `chore` | Setup, packages, config | `chore: add helmet and cors` |
-| `docs` | Documentation | `docs: add ERD pdf` |
+`JWT_SECRET` is generated by Render. Email notifications are optional: add the `SMTP_*`, `MAIL_FROM` and `NOTIFY_EMAIL` variables in **Environment** if needed.
 
----
+### First owner account
 
-## Code style
+The live database starts empty. On your computer, temporarily set `MONGO_URI` in `server/.env` to the production database, run `npm run create-admin`, and then change it back.
 
-| What | Rule | Example |
-|---|---|---|
-| Functions | camelCase arrow functions | `const listProducts = async (req, res) => {}` |
-| Models and React components | PascalCase | `Product.js`, `ProductCard.jsx` |
-| Routes, controllers, services | `name.type.js` | `order.service.js` |
-| Constants | UPPER_SNAKE_CASE | `NEXT_STATUS` |
-| Server imports | always end with `.js` | `import app from "./app.js"` |
+### Updating the live site
+
+Push to GitHub. Render rebuilds and redeploys automatically.
+
+### Free vs Starter
+
+`plan: free` sleeps after 15 minutes without visitors, and the next visit waits about a minute. Change it to `starter` in `render.yaml`, or in the Render dashboard, to keep the shop always on.
 
 ---
 
@@ -206,31 +181,21 @@ git push -u origin feature/category
 
 ### Phase 1: MVP
 
-- [x] Server setup (Express, MongoDB, error handling, environment validation)
-- [x] Public product API
-- [ ] Categories
-- [ ] Admin login (bcrypt + JWT in httpOnly cookie)
-- [ ] Admin product management (add, edit, hide, photos)
-- [ ] Place order (server-side totals, stock check, transaction)
-- [ ] Admin order management (status updates, payment confirmation, cancel)
-- [ ] Inventory (stock movements, low-stock alerts)
-- [ ] New-order notifications
-- [ ] React storefront (Home, Shop, Product, Cart, Checkout)
-- [ ] React admin panel (Dashboard, Orders, Products, Inventory, Website content)
-- [ ] Deployment
+- [x] Backend: auth, products, photos, categories, orders, inventory, tracking, settings, dashboard, users, email notifications
+- [x] React storefront (Home, Shop, Product, Cart, Checkout, Tracking)
+- [x] React admin panel (Dashboard, Orders, Products, Inventory, Categories, Settings, Users)
+- [x] Deployment (Render)
 
 ### Phase 2
 
-- [ ] Promo codes
 - [ ] Customer reviews with admin approval
-- [ ] Website content editor (draft and publish)
-- [ ] Customer accounts and order tracking
+- [ ] Promo codes
+- [ ] Sales reports (CSV export)
 
 ### Phase 3
 
-- [ ] Payment gateway (GCash, Maya, cards)
-- [ ] Sales reports
-- [ ] Inventory batches and expiry tracking
+- [ ] GCash payment gateway (PayMongo or Xendit)
+- [ ] Inventory batches (per-batch expiry)
 
 ---
 

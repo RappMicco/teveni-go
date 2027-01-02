@@ -14,3 +14,9 @@ export const logout = (req, res) => {
 export const me = (req, res) => {
   res.json({ data: req.user });
 };
+
+export const changePassword = async (req, res) => {
+  const token = await authService.changePassword(req.user.id, req.body);
+  res.cookie(authService.AUTH_COOKIE, token, authService.cookieOptions());
+  res.status(204).end();
+};
